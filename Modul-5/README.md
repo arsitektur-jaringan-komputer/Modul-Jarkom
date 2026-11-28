@@ -10,21 +10,21 @@ Ada beberapa cara untuk mengakses dan mengelola konfigurasi dari perangkat Mikro
 
 1. **WinBox**
 
-a. Download WinBox versi terbaru [disini](https://mikrotik.com/download/winbox)
+    **a.** Download WinBox versi terbaru [disini](https://mikrotik.com/download/winbox)
 
-b. Kemudian tinggal extract file zip yang didownload dan jalankan Winbox
+    **b.** Kemudian tinggal extract file zip yang didownload dan jalankan Winbox
 
-![tampilan winbox dengan 1 routerboard terkoneksi](./images/routerboard-winbox-1.png)
+    ![tampilan winbox dengan 1 routerboard terkoneksi](./images/routerboard-winbox-1.png)
 
-c. Untuk melakukan koneksi ke routerboard, koneksikan **ethernet cable dari routerboard bebas dari ether2 - ether5**, seharusnya akan muncul seperti gambar di atas, kemudian klik pada mac address dari routerboard tersebut:
-![klik mac address](./images/routerboard-winbox-2.png)
+    **c.** Untuk melakukan koneksi ke routerboard, koneksikan **ethernet cable dari routerboard bebas dari ether2 - ether5**, seharusnya akan muncul seperti gambar di atas, kemudian klik pada mac address dari routerboard tersebut:
+    ![klik mac address](./images/routerboard-winbox-2.png)
 
-d. Seharusnya username defaultnya adalah `admin` dan `` (blank) untuk password, kemudian klik tombol `Connect`
-![connect](./images/routerboard-winbox-3.png)
+    **d.** Seharusnya username defaultnya adalah `admin` dan `` (blank) untuk password, kemudian klik tombol `Connect`
+    ![connect](./images/routerboard-winbox-3.png)
 
-e. Setelah masuk ke interface, jika di prompt untuk reset password, klik `Cancel sajah` dan jika membuka terminal di winbox disuruh reset password lagi, `Ctrl+C` aja
-![dont click the change now pw](./images/routerboard-winbox-4.png)
-![control c on terminal](./images/routerboard-winbox-5.png)
+    **e.** Setelah masuk ke interface, jika di prompt untuk reset password, klik `Cancel sajah` dan jika membuka terminal di winbox disuruh reset password lagi, `Ctrl+C` aja
+    ![dont click the change now pw](./images/routerboard-winbox-4.png)
+    ![control c on terminal](./images/routerboard-winbox-5.png)
 
 2. **WebFig**
 
@@ -680,4 +680,100 @@ Kemudian ISP menambahkan satu lapis NAT lagi di luar NAT yang sudah dilakukan ro
 <!-- -> /ip firewall filter remove -->
 <!-- -> /ip firewall filter disable -->
 
+Kita akan menggunakan topologi yang sama seperti pada bagian Firewall (1.3) untuk implementasi NAT. Kazdel bertindak sebagai gateway/edge router, dengan `ether1` terhubung ke "internet" (WAN) lewat DHCP, dan `ether2`/`ether3` menghadap ke jaringan LAN (Aegir, Yan, dan jaringan di belakang Lungmen/Columbia).
 
+**1.** Buat interface list untuk WAN dan LAN di Kazdel
+
+Sebelum membuat rule NAT, kelompokkan interface ke dalam list agar rule lebih mudah dibaca dan tidak bergantung pada nama interface fisik secara langsung.
+
+```
+# Kazdel
+/interface list add name=WAN
+/interface list add name=LAN
+
+/interface list member add list=WAN interface=ether1
+/interface list member add list=LAN interface=ether2
+/interface list member add list=LAN interface=ether3
+
+/interface list print
+/interface list member print where name=WAN
+/interface list member print where name=LAN
+```
+
+![interface adding member](./images/nat-configuration-1.png)
+
+![interface list](./images/nat-configuration-2a.png)
+
+![interface list member](./images/nat-configuration-2b.png)
+
+2. Setup Source NAT (Masquerade) di Kazdel
+
+Agar seluruh host di LAN (Aegir, Yan, dan subnet di belakang Lungmen/Columbia lewat RIP) bisa mengakses "internet" melalui `ether1` Kazdel menggunakan satu IP publik/WAN yang sama:
+
+```
+# Kazdel
+/ip firewall nat add chain=srcnat out-interface-list=WAN action=masquerade 
+```
+
+![srcnat masquerade kazdel](./images/nat-configuration-3.png)
+
+3. Pengujian Source NAT
+
+Lakukan ping/curl dari Aegir atau Yan menuju alamat di luar jaringan (misalnya DNS publik atau host yang mensimulasikan internet di belakang `ether1`), kemudian periksa koneksi tersebut tercatat sebagai ter-translasi di Kazdel:
+
+```
+# Aegir or Yan
+ping 8.8.8.8
+curl -I https://example.com
+```
+
+```
+# Kazdel
+/ip firewall connection print where nat-src-address!=""
+```
+
+![ping from aegir](./images/nat-configuration-4a.png)
+
+![test masquerade](./images/nat-configuration-4b.png)
+
+4. Setup Destination NAT (Port Forwarding) di Kazdel
+
+Selanjutnya kita akan mempublikasikan web server nginx yang berjalan di Aegir (`10.254.1.2:80`) agar dapat diakses dari luar (WAN) melalui IP/port Kazdel, misalnya port `8080`:
+
+```
+# Kazdel
+/ip firewall nat add chain=dstnat in-interface-list=WAN protocol=tcp dst-port=8080 \
+    action=dst-nat to-addresses=10.254.1.2 to-ports=80 comment="Port forward to Aegir web server"
+```
+
+![dstnat kazdel](./images/nat-configuration-5a.png)
+![dstnat kazdel](./images/nat-configuration-5b.png)
+
+> [!TIP]
+> Pastikan rule `forward` pada firewall filter (bagian 1) tidak memblokir trafik baru ini. Jika ada rule `drop` yang terlalu umum di chain `forward`, tambahkan rule `accept` untuk trafik port `8080` sebelum rule drop tersebut, atau gunakan `place-before`.
+
+5. Pengujian Destination NAT
+
+Dari node di luar jaringan Kazdel (simulasikan sebagai "client internet", misalnya dari Kjerag atau host lain yang hanya terhubung lewat `ether1`), lakukan curl menuju IP WAN Kazdel pada port `8080`:
+
+```
+# Kjerag (atau node yang mensimulasikan client WAN)
+curl -L http://<IP-WAN-Kazdel>:8080
+```
+
+![test dstnat](./images/nat-configuration-5c.png)
+
+Seharusnya response yang diterima adalah halaman index.html milik Aegir ("Aegir Web Server"), meskipun request dikirim ke IP dan port milik Kazdel — ini membuktikan request berhasil di-dst-nat menuju `10.254.1.2:80`.
+
+![test from local browser](./images/nat-configuration-6.png)
+
+6. Verifikasi Rule NAT
+
+```
+# Kazdel
+/ip firewall nat print
+```
+
+![nat print kazdel](./images/nat-configuration-7.png)
+
+Perhatikan urutan rule: rule `dstnat` akan dieksekusi terlebih dahulu (karena berada di *prerouting*, sebelum keputusan routing), baru kemudian rule `srcnat` (di *postrouting*, setelah routing selesai) akan memproses paket balasan yang keluar kembali ke WAN.
