@@ -28,8 +28,6 @@
   - [2.4 CGNAT](#24-cgnat)
   - [2.5 Implementasi](#25-implementasi)
 
-> **Catatan penomoran:** materi asli memiliki dua bagian yang sama-sama berlabel "1.3" (satu membahas teori iptables/MikroTik firewall, satu lagi membahas implementasi praktik). Agar link di daftar isi tidak bentrok, bagian implementasi diberi nomor ulang menjadi **1.4**.
-
 ## 0. MikroTik Routerboard
 
 ### 0.1 Cara Akses
