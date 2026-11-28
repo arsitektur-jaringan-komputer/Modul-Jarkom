@@ -10,13 +10,61 @@ Ada beberapa cara untuk mengakses dan mengelola konfigurasi dari perangkat Mikro
 
 1. **WinBox**
 
+a. Download WinBox versi terbaru [disini](https://mikrotik.com/download/winbox)
+
+b. Kemudian tinggal extract file zip yang didownload dan jalankan Winbox
+
+![tampilan winbox dengan 1 routerboard terkoneksi](./images/routerboard-winbox-1.png)
+
+c. Untuk melakukan koneksi ke routerboard, koneksikan **ethernet cable dari routerboard bebas dari ether2 - ether5**, seharusnya akan muncul seperti gambar di atas, kemudian klik pada mac address dari routerboard tersebut:
+![klik mac address](./images/routerboard-winbox-2.png)
+
+d. Seharusnya username defaultnya adalah `admin` dan `` (blank) untuk password, kemudian klik tombol `Connect`
+![connect](./images/routerboard-winbox-3.png)
+
+e. Setelah masuk ke interface, jika di prompt untuk reset password, klik `Cancel sajah` dan jika membuka terminal di winbox disuruh reset password lagi, `Ctrl+C` aja
+![dont click the change now pw](./images/routerboard-winbox-4.png)
+![control c on terminal](./images/routerboard-winbox-5.png)
+
 2. **WebFig**
 
+Untuk webfig, secara default mikrotik memiliki konfigurasi default untuk ether2-ether5 dipasang di satu interface bridge dan memiliki dhcp-server dengan subnet `192.168.88.0/24`, sehingga di browser cukup membuka halaman dengan IP `192.168.88.1`
+
+Untuk login, sama seperti WinBox, usernamenya `admin` dan pw nya `` (blank)
+
+![webfig login](./images/routerboard-webfig-1.png)
+![webfig terminal tampilan](./images/routerboard-webfig-2.png)
+
 3. **SSH**
+
+Untuk koneksi routerboard lewat SSH, dapat menggunkaan command berikut:
+```
+ssh \
+  -o HostKeyAlgorithms=ssh-rsa \
+  -o PubkeyAcceptedAlgorithms=+ssh-rsa \
+  admin@192.168.88.1
+```
+
+atau jika tidak bisa
+
+```
+ssh -m hmac-sha1 admin@192.168.88.1
+```
+
+Jika ada error yang mirip seperti gambar dibawah, reset SSH untuk IP `192.168.88.1` menggunakan `ssh-keygen -R 192.168.88.1`
+![ssh login](./images/routerboard-ssh-1.png)
+
+![ssh connect again](./images/routerboard-ssh-2.png)
+
+![routerboard ssh first look](./images/routerboard-ssh-3.png)
 
 4. **Telnet**
 
 5. **Console Port / Serial**
+
+> [!TIP]
+>
+> Best practice sebenarnya adalah menggunakan console port/serial untuk konfigurasi routerboard, namun karena sebagian besar routerboard tidak memiliki console port, untuk praktikum final bisa menggunakan kombinasi switch + winbox
 
 ### 0.2 Konfigurasi Default MikroTik Routerboard
 
@@ -24,19 +72,25 @@ Secara default, perangkat MikroTik Routerboard memiliki konfigurasi sebagai beri
  
 - **Username**: `admin`, **password**: kosong (pada RouterOS versi lama) atau diminta diisi saat setup pertama (versi baru).
 
-![usn and pw bawaan](./images/)
-
 - IP address default pada interface ether1/ether2 biasanya `192.168.88.1/24`, dengan DHCP server aktif yang membagikan IP ke client di rentang `192.168.88.10–192.168.88.254`.
 
-![IP address default](./images/)
+![IP address default](./images/routerboard-configuration-def-2.png)
+
+terlihat untuk interface bridge (ether2-ether5) mempunyai IP `192.168.88.1`
 
 - Interface list bawaan: port `ether1` biasanya difungsikan sebagai WAN (ke internet), sedangkan port lainnya digabung dalam bridge sebagai LAN.
 
-![Interface bridge default dan WAN](./images/)
+![Interface bridge default dan WAN](./images/routerboard-configuration-def-1.png)
+
+terlihat bahwa ether2-ether5 berada di satu interface bridge yang sama (bernama `bridge`)
 
 - Firewall default: sudah ada rule dasar (misalnya NAT masquerade untuk akses internet dan filter rule untuk memblokir akses tidak sah dari WAN ke router).
 
-![ip firewall di Routerboard](./images/)
+![ip firewall di Routerboard](./images/routerboard-configuration-def-3.png)
+
+dan dibawah ini adalah konfigurasi nat default di routerboard yang di-assign ke ether1
+
+![NAT masquerade di routerboard](./images/routerboard-configuration-def-4.png)
 
 - Pada beberapa seri RouterBOARD/CHR yang masih bare, bisa jadi **belum ada konfigurasi apa pun** (`/system reset-configuration no-defaults=yes`) sehingga semua interface tanpa IP dan firewall kosong.
 
@@ -58,8 +112,52 @@ Untuk backup/export file ada beberapa cara dan metode, silahkan bisa melihat di 
 - Hard reset lewat tombol fisik reset pada perangkat (ditekan sesuai durasi tertentu saat boot)
     berguna jika perangkat tidak bisa diakses sama sekali lewat jaringan, menggunakan clipper atau sejenis untuk menekan lobang dengan label `RES` sampai lampu indikator berlabel `ACT` atau `USR` berkedip saat Routerboard melakukan booting.
 
-
 ### 0.4 Tips dan Trik
+
+**a.** Sebelum mengkonfigurasi lebih lanjut mikrotik, ada baiknya mematikan seluruh `dhcp-client` di semua ethernet port
+
+```
+/ip dhcp-client remove [find]
+```
+
+**b.** Secara default, mikrotik memiliki bridge yang membawahi port ether2-ether5, assign IP temporary menggunakan subnet bebas di sembarang port (ether1-ether5) untuk dapat melakukan akses dari winbox, webfig atau ssh
+
+contoh:
+```
+/ip address add address=10.254.50.2/30 interface=ether4 disabled=no
+```
+
+Kemudian tambahkan rule firewall untuk melakukan allow port konfigurasi TCP untuk SSH dan MikroTik Default Management Port
+```
+/ip firewall filter add chain=input action=accept protocol=tcp src-address=10.254.50.1 dst-port=22,8291 place-before=0 comment="Temporary Management
+```
+
+Pastikan IP temporary yang terpasang di contoh atas dapat di ping dari laptop yang akan melakukan konfigurasi menggunakan ping
+
+**c.** Hapus semua interface bridge default, `dhcp-server`, dan ip address yang terpasang ke bridge
+
+```
+/ip dhcp-server remove [find]
+/ip dhcp-server network remove [find]
+/ip dhcp-client remove [find]
+/interface bridge port remove [find]
+/ip address remove [find interface=bridge]
+/interface bridge remove [find]
+```
+
+Setelah melakukan step ini, akses ke mikrotik akan terputus, dan untuk reconnect, gunakan IP address temporary tadi
+
+**d.** Routerboard secara default tidak mengizinkan port yang digunakan untuk Protokol RIP dan OSPF, sehingga harus di allow secara manual menggunakan `/ip firewall`
+
+Untuk RIP
+```
+/ip firewall filter add chain=input action=accept protocol=udp dst-port=520 in-interface=<port ethernet yang digunakan untuk routing RIP> place-before=6
+```
+
+Untuk OSPF
+```
+/ip firewall filter add chain=input action=accept protocol=ospf in-interface=<port ethernet yang digunakan untuk routing OSPF> place-before=6
+```
 
 ## 1 Firewall 
 
