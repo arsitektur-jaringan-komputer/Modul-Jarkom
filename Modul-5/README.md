@@ -1,0 +1,585 @@
+# Modul 5 Jaringan Komputer
+
+## Daftar Isi
+
+## 0. MikroTik Routerboard
+
+### 0.1 Cara Akses
+
+Ada beberapa cara untuk mengakses dan mengelola konfigurasi dari perangkat MikroTik Routerboard:
+
+1. **WinBox**
+
+2. **WebFig**
+
+3. **SSH**
+
+4. **Telnet**
+
+5. **Console Port / Serial**
+
+### 0.2 Konfigurasi Default MikroTik Routerboard
+
+Secara default, perangkat MikroTik Routerboard memiliki konfigurasi sebagai berikut:
+ 
+- **Username**: `admin`, **password**: kosong (pada RouterOS versi lama) atau diminta diisi saat setup pertama (versi baru).
+
+![usn and pw bawaan](./images/)
+
+- IP address default pada interface ether1/ether2 biasanya `192.168.88.1/24`, dengan DHCP server aktif yang membagikan IP ke client di rentang `192.168.88.10–192.168.88.254`.
+
+![IP address default](./images/)
+
+- Interface list bawaan: port `ether1` biasanya difungsikan sebagai WAN (ke internet), sedangkan port lainnya digabung dalam bridge sebagai LAN.
+
+![Interface bridge default dan WAN](./images/)
+
+- Firewall default: sudah ada rule dasar (misalnya NAT masquerade untuk akses internet dan filter rule untuk memblokir akses tidak sah dari WAN ke router).
+
+![ip firewall di Routerboard](./images/)
+
+- Pada beberapa seri RouterBOARD/CHR yang masih bare, bisa jadi **belum ada konfigurasi apa pun** (`/system reset-configuration no-defaults=yes`) sehingga semua interface tanpa IP dan firewall kosong.
+
+### 0.3 Cara Reset dan Backup
+
+#### 0.3.1 Backup Konfigurasi
+
+Untuk backup/export file ada beberapa cara dan metode, silahkan bisa melihat di modul 4 bagian 0. [disini](https://githtub.com/arsitektur-jaringan-komputer/Modul-Jarkom)
+
+#### 0.3.2 Reset dan Restore Konfigurasi
+
+**Reset Konfigurasi**
+ 
+- Soft reset lewat Winbox/terminal: 
+    `/system reset-configuration` untuk mengembalikan ke konfigurasi default pabrik.
+- Reset tanpa default (benar-benar kosong): 
+    `/system reset-configuration no-defaults=yes`. Routerboard akan di reset penuh dan tidak akan menggunakan konfigurasi bawaan pabrik, sehingga aksesnya hanya bisa lewat WinBox.
+
+- Hard reset lewat tombol fisik reset pada perangkat (ditekan sesuai durasi tertentu saat boot)
+    berguna jika perangkat tidak bisa diakses sama sekali lewat jaringan, menggunakan clipper atau sejenis untuk menekan lobang dengan label `RES` sampai lampu indikator berlabel `ACT` atau `USR` berkedip saat Routerboard melakukan booting.
+
+
+### 0.4 Tips dan Trik
+
+## 1 Firewall 
+
+### 1.1 Definisi dan Fungsi
+
+Firewall adalah sebuah sistem keamanan pada jaringan komputer yang digunakan untuk melindungi suatu komputer dari beberapa jenis serangan dari komputer luar berdasarkan aturan keamanan (security rules) yang telah ditentukan.
+
+Menurut Wikipedia, Firewall adalah tembok api, tembok pelindung, atau dinding api yang merupakan suatu sistem yang dirancang untuk mencegah akses yang tidak diinginkan dari atau kedalam suatu jaringan internal.
+
+Firewall diperlukan karena keamanan, diantara pertimbangan adanya firewall adalah:
+
+- Pencurian data pada jaringan internal
+- Pengaksesan data oleh orang yang tidak berhak
+- Denial of Service
+
+### 1.2 Cara Kerja dan Jenis
+
+#### 1.2.1 Cara Kerja Firewall
+
+![firewall-wikipedia](https://upload.wikimedia.org/wikipedia/id/d/d6/Ilustrasi-Firewall.png?utm_source=id.wikipedia.org&utm_campaign=index&utm_content=thumbnail_unscaled&_=20070320110650)
+(sumber gambar dari wikipedia)
+
+Firewall adalah suatu mekanisme untuk melindungi keamanan jaringan komputer dengan mengizinkan lalu lintas jaringan yang dianggap aman untuk melaluinya dan mencegah lalu lintas jaringan yang tidak aman. Pengaturan lalu lintas paket tersebut berupa menyaring paket data yang keluar dan masuk di jaringan.
+
+Paket data yang ’baik’ diperbolehkan untuk melewati jaringan dan paket yang dianggap ’jahat’ tidak diperbolehkan melewati jaringan. Firewall dapat berupa perangkat lunak atau perangkat keras yang ditanam perangkat lunak untuk memfilter paket data. Umumnya, sebuah firewall diimplementasikan dalam sebuah mesin terdedikasi, yang berjalan pada pintu gerbang (gateway) antara jaringan lokal (suatu subnet) dan jaringan (subnet) lainnya. Firewall umumnya juga digunakan untuk mengontrol akses terhadap siapa saja yang memiliki akses terhadap jaringan pribadi dari pihak luar.
+
+Cara-cara firewall dalam melindungi jaringan komputer internal, antara lain :
+
+- Menolak dan memblokir paket data yang datang berdasarkan sumber dan tujuan yang tidak diinginkan.
+- Menolak dan menyaring paket data yang berasal dari jaringan internal ke internet. Misal, ketika ada pengguna jaringan internet akan mengakses situs yang tidak baik.
+- Menolak dan menyaring paket data berdasakan konten yang tidak diinginkan. Misal, firewall yang terintegrasi pada suatu antivirus akan menyaring dan mencegah file yang sudah terjangkit virus memasuki jaringan internal.
+- Melaporkan semua aktivitas jaringan dan kegiatan firewall (log).
+
+#### 1.2.2 Jenis-jenis Firewall
+
+![firewall types](http://acw1-nt.wikidot.com/local--files/types-of-firewalls/firewallpix.jpg)
+
+1. **Packet-Filtering Firewall**
+
+    tipe firewall yang memeriksa dan membandingkan alamat sumber dari paket lewat dengan aturan atau kebijakan yang telah terdaftar pada filtering firewall. Pada firewall tipe ini akan diatur apakah paket data tersebut akan diperbolehkan lewat atau menolaknya. Pada OSI layer, firewall ini bekerja pada network layer.
+
+    Pada Linux, packet filtering firewall ditanamkan pada kernel (sebagai modul kernel, atau digabungkan ke dalam kernel) dan dapat diatur menggunakan IPTables atau firewalld yang merupakan paket aplikasi built-in pada Linux. Aturan atau kebijakan pemeriksaan paket data berdasarkan informasi yang dapat ditangkap dari packet header, antara lain :
+
+    - IP address sumber dan tujuan.
+    - Nomor port TCP/UDP sumber dan tujuan.
+    - Tipe ICMP message.
+
+    Sedangkan pada MikroTik, packet filtering firewall juga ditanamkan pada RouterOS dan dapat dikonfigurasi menggunakan command `/ip firewall <>`.
+
+2. **Application Filter Firewall**
+
+    Firewall ini bekerja pada application layer OSI sehingga dapat menyaring aplikasi-aplikasi yang dipakai untuk akses ke Internet. Tipe firewall ini umumnya agak mahal harganya karena lebih kompleks.
+
+3. **Proxy Firewall**
+
+    Fasilitas proxy server menggunakan perantara (proxy) sebagai jembatan hubungan antara LAN dan WAN/Inernet. Proxy server umumnya berfungsi pada lapisan aplikasi, oleh sebab itu sering juga disebut application firewall.
+
+    Jika packet filter hanya berfungsi menyaring paket-paket yang diterima tanpa mengubah paket-paket tersebut, proxy server menerima dan mengubah alamat paket dengan memberikan alamat proxy server, dengan demikian, menyembunyikan alamat pengirim yang sebenarnya.
+
+    Untuk itu, proxy server umumnya mempergunakan metode yang dinamakan Network Address Translation (NAT), yang berfungsi untuk menyembunyikan IP address pribadi yang dipakai oleh LAN. Selain memeriksa alamat paket, proxy server juga memeriksa isi paket.
+
+4. **Stateful Inspection Firewall**
+
+    Firewall dengan metode stateful inspection ini bekerja di antara lapisan data link dan network referensi model OSI. Jika suatu paket data diterima, langkah pertama yang dilakukan oleh stateful inspection ini adalah memeriksa informasi header paket data dengan tabel state untuk melihat apakah sudah ada jalur yang tersedia untuk paket tersebut. Jika jalur sudah tersedia, maka stateful inspection membuat asumsi bahwa paket boleh diterima dan diteruskan ke tujuannya. Jika jalur belum tersedia, maka stateful inspection mencocokkan paket data dengan peraturan keamanan (security policy) yang telah dibuat untuk menentukan apakah paket mendapat izin untuk diteruskan. Stateful inspection terus-menerus mengawasi setiap koneksi yang terjadi dan membuat catatan pada tabel status yang dimilikinya.
+
+Untuk modul 5 ini, kita akan menggunakan `firewall` bawaan dari MikroTik dan `iptables` disertakan sebagai bahan ajar tambahan, namun tidak masuk dalam materi pra-praktikum maupun praktikum.
+
+### 1.3 iptables dan MikroTik firewall
+
+#### 1.3.1 Macam-macam chain table
+
+![chain tables types](https://musaamin.web.id/wp-content/uploads/2018/07/iptables-filter-nat-mangle-tables.png)
+
+Chain adalah titik dalam alur paket data tempat aturan firewall diperiksa. Baik iptables maupun MikroTik firewall memiliki chain bawaan berikut:
+ 
+1. **INPUT**
+    memeriksa paket yang ditujukan **masuk ke router itu sendiri** (misalnya akses Winbox/SSH ke router).
+
+2. **OUTPUT** 
+    memeriksa paket yang **dihasilkan oleh router itu sendiri** dan akan keluar (misalnya router melakukan ping ke luar) firewall sebelum routing.
+
+3. **FORWARD** 
+    memeriksa paket yang **melewati/diteruskan** router dari satu jaringan ke jaringan lain (misalnya trafik dari client LAN menuju internet). 
+
+    Chain ini yang paling sering diatur untuk firewall antar-jaringan. Juga untuk menyaring paket yang menuju ke NIC lain dalam sever atau host lain (hanya diteruskan/melewati firewall).
+
+4. **PREROUTING**
+    memeriksa paket **sebelum** proses routing dilakukan; umumnya dipakai untuk NAT (DNAT) atau mangle sebelum router memutuskan ke mana paket diteruskan. 
+
+    Inilah titik dimana kita bisa memanipulasi paket network sebelum dia memasuki keputusan routing, apakah ia akan masuk ke dalam Linux kita atau cuma sekedar ‘lewat’.
+
+    Digunakan untuk mentranslasi address sebelum proses routing terjadi. Dilakukan dengan mengubah Destination IP dari paket data.
+
+5. **POSTROUTING**
+    memeriksa paket **setelah** proses routing selesai, sebelum paket benar-benar keluar dari interface. 
+    Umumnya dipakai untuk NAT (SNAT/masquerade) dengan merubah source IP address dari paket data.
+
+Pada MikroTik, chain `input`, `output`, dan `forward` dipakai langsung di `/ip firewall filter`, sedangkan fungsi *PREROUTING/POSTROUTING* untuk NAT dipetakan ke chain `dstnat` (di prerouting) dan `srcnat` (di postrouting) pada `/ip firewall nat`.
+
+#### 1.3.2 Tables dan Chains
+
+Baik iptables maupun MikroTik mengelompokkan rule ke dalam beberapa *table* berdasarkan fungsinya, dan tiap table hanya memakai sebagian chain yang relevan:
+ 
+| Table | Fungsi | Chain yang dipakai |
+|---|---|---|
+| **filter** | Menyaring paket (accept/drop/reject) - fungsi utama firewall | INPUT, OUTPUT, FORWARD |
+| **nat** | Network Address Translation - mengubah alamat IP/port sumber atau tujuan | PREROUTING, POSTROUTING (+ OUTPUT) |
+| **mangle** | Memodifikasi header paket (TTL, TOS, marking paket/koneksi untuk keperluan routing/QoS) | PREROUTING, POSTROUTING, INPUT, OUTPUT, FORWARD |
+| **raw** | Dijalankan paling awal, sebelum connection tracking - biasanya untuk mengecualikan paket tertentu dari tracking | PREROUTING, OUTPUT |
+
+![tables and chains](https://help.mikrotik.com/docs/download/attachments/48660574/Pfd1.png?version=1&modificationDate=1608285888724&api=v2)
+
+> iptables mengelompokkan rule ke dalam beberapa table berdasarkan fungsinya, dan tiap table hanya memakai sebagian chain yang relevan.
+ 
+**a. Filter table**
+
+Filter table merupakan table default iptables (dipakai otomatis bila table tidak disebutkan), bertanggung jawab untuk pemfilteran paket (accept/drop). 
+
+Tabel ini memiliki beberapa built-in chain, yakni **INPUT**, **OUTPUT**, dan **FORWARD**.
+
+Contoh::
+ 
+```bash
+# Menolak (DROP) semua paket masuk dari subnet 10.151.36.0/24
+iptables -A INPUT -s 10.151.36.0/24 -j DROP
+ 
+# Menolak (DROP) paket keluar yang menuju 10.151.36.5
+iptables -A OUTPUT -d 10.151.36.5 -j DROP
+ 
+# Mengizinkan (ACCEPT) paket forward yang berasal dari subnet 10.151.36.0/24
+iptables -A FORWARD -s 10.151.36.0/24 -j ACCEPT
+```
+ 
+Implementasi setara pada MikroTik lewat `/ip firewall filter` (chain `input`/`output`/`forward` menggantikan chain filter table iptables):
+ 
+```
+# Menolak (drop) semua paket masuk dari subnet 10.151.36.0/24
+/ip firewall filter add chain=input src-address=10.151.36.0/24 action=drop
+ 
+# Menolak (drop) paket keluar yang menuju 10.151.36.5
+/ip firewall filter add chain=output dst-address=10.151.36.5 action=drop
+ 
+# Mengizinkan (accept) paket forward yang berasal dari subnet 10.151.36.0/24
+/ip firewall filter add chain=forward src-address=10.151.36.0/24 action=accept
+```
+
+**b. NAT table**
+
+Fungsi dari NAT table adalah menerjemahkan alamat jaringan lokal saat melewati firewall menuju jaringan luar, lewat chain PREROUTING (DNAT) dan POSTROUTING (SNAT/masquerade), penjelasan lebih detail tentang NAT ada di bagian 2.
+ 
+Contoh DNAT untuk mengarahkan trafik HTTP dari internet (eth0) ke server internal `10.151.73.98`:
+ 
+```bash
+iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 80 -j DNAT --to-destination 10.151.73.98:80
+```
+ 
+Implementasi setara pada MikroTik lewat `/ip firewall nat` dengan `chain=dstnat` (menggantikan chain PREROUTING pada NAT table iptables):
+ 
+```
+/ip firewall nat add chain=dstnat in-interface=eth0 protocol=tcp dst-port=80 action=dst-nat to-addresses=10.151.73.98 to-ports=80
+```
+ 
+Contoh SNAT/masquerade agar semua paket keluar lewat eth0 memakai IP eth0 sebagai sumbernya:
+ 
+```bash
+iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+```
+ 
+Implementasi setara pada MikroTik lewat `/ip firewall nat` dengan `chain=srcnat` dan `action=masquerade` (menggantikan chain POSTROUTING + target MASQUERADE pada iptables):
+ 
+```
+/ip firewall nat add chain=srcnat out-interface=eth0 action=masquerade
+```
+
+Pada MikroTik, table ini diakses lewat command terpisah: `/ip firewall filter`, `/ip firewall nat`, `/ip firewall mangle`, dan `/ip firewall raw`.
+
+**c. Mangle table**
+
+Mangle table berperan dalam memodifikasi isi header paket (misalnya TTL, TOS) untuk keperluan QoS (Quality of Service), dan bisa dipasang di kelima chain (PREROUTING, INPUT, FORWARD, OUTPUT, POSTROUTING).
+ 
+Pada MikroTik, ketiga table ini (plus raw) diakses lewat command terpisah: `/ip firewall filter`, `/ip firewall nat`, `/ip firewall mangle`, dan `/ip firewall raw`.
+
+#### 1.3.3 Rules
+
+Setiap rule mempunyai kriteria (match) dan target (action). Jika paket cocok dengan kriteria, firewall mengeksekusi target yang ditentukan; jika tidak cocok, firewall lanjut memeriksa rule berikutnya, berurutan dari atas ke bawah.
+ 
+Target yang umum dipakai pada iptables:
+ 
+| Target (iptables) | Action setara (MikroTik) | Keterangan |
+|---|---|---|
+| ACCEPT | `action=accept` | Mengizinkan paket data. |
+| DROP | `action=drop` | Menolak paket data tanpa pemberitahuan ke pengirim. |
+| RETURN | `action=return` | Berhenti mengeksekusi rule pada chain saat ini untuk paket tersebut; kontrol dikembalikan ke chain pemanggil. |
+| REJECT | `action=reject` | Menolak paket dan mengirim pesan error ke pengirim (misalnya ICMP unreachable). |
+| MASQUERADE | `action=masquerade` | Khusus NAT table; menyembunyikan sumber paket di balik IP dinamis interface keluar. |
+| REDIRECT | `action=redirect` | Khusus NAT table; mengarahkan paket ke IP lokal (localhost) mesin itu sendiri. |
+| *(tidak ada target langsung, biasanya lewat modul nftables atau chain LOG)* | `action=log` | Mencatat paket yang match ke log, tanpa menghentikan pemeriksaan rule berikutnya. |
+| *(tidak ada target langsung)* | `action=jump jump-target=<chain>` | Melompat ke chain custom buatan sendiri untuk diperiksa lebih lanjut. |
+ 
+Target lengkap lainnya bisa dilihat di `man iptables-extensions`.
+ 
+Sintaks umum iptables:
+ 
+```
+iptables [-t table] command chain rules
+```
+
+Jika table tidak disebutkan, maka default yang dipakai adalah `filter`. Rule-specification sendiri terdiri dari `[matches...] [target]`, dengan match ditulis `-m matchname [opsi]` dan target ditulis `-j targetname [opsi]`.
+ 
+Command yang paling sering dipakai:
+ 
+| Command (iptables) | Perintah setara (MikroTik) | Fungsi |
+|---|---|---|
+| `-A`, `--append` | `/ip firewall filter add` | Menambahkan rule ke akhir chain |
+| `-I`, `--insert` | `/ip firewall filter add place-before=<number>` | Menyisipkan rule pada urutan tertentu |
+| `-D`, `--delete` | `/ip firewall filter remove <number>` | Menghapus rule dari chain |
+| `-R`, `--replace` | `/ip firewall filter set <number> ...` | Mengganti/mengubah rule pada urutan tertentu |
+| `-L`, `--list` | `/ip firewall filter print` | Menampilkan daftar rule pada chain |
+| `-F`, `--flush` | `/ip firewall filter remove [find]` (hapus semua, tidak ada perintah flush langsung) | Menghapus semua rule pada chain (atau semua chain jika tidak disebutkan) |
+| `-C`, `--check` | `/ip firewall filter print where ...` | Mengecek apakah suatu rule sudah ada pada chain |
+ 
+Parameter yang sering dipakai pada rule: `-p`/`--protocol` (protokol), `-s`/`--source` (IP asal), `-d`/`--destination` (IP tujuan), `-i`/`--in-interface` dan `-o`/`--out-interface` (interface masuk/keluar), `-m`/`--match` (modul kecocokan tambahan), `-j`/`--jump` (target). Tiap parameter bisa dinegasikan dengan `!` di depannya.
+ 
+Contoh praktik singkat (tambahan, opsional):
+ 
+```bash
+iptables -L | grep policy                      # melihat default policy tiap chain
+iptables --policy FORWARD ACCEPT                # mengubah default policy suatu chain
+iptables -A INPUT -s 10.151.36.201 -j ACCEPT    # ACCEPT koneksi dari satu IP tertentu
+iptables -A INPUT -s 10.151.36.0/24 -j DROP     # DROP koneksi dari satu subnet
+iptables -A INPUT -p tcp --dport 80 -j DROP     # DROP trafik HTTP (port 80)
+iptables -F                                     # menghapus semua rule
+iptables -L                                     # melihat semua rule yang berlaku
+sudo /sbin/iptables-save                        # menyimpan rule agar persisten
+```
+ 
+Implementasi yang sama dari contoh-contoh di atas pada MikroTik (`/ip firewall filter`):
+ 
+```
+/ip firewall filter print                                                      # melihat semua rule beserta chain dan action-nya (termasuk default policy per chain tidak ada konsep terpisah seperti iptables)
+/ip firewall filter set [find chain=forward] action=accept                     # mengubah action default suatu rule pada chain forward
+/ip firewall filter add chain=input src-address=10.151.36.201 action=accept    # ACCEPT koneksi dari satu IP tertentu
+/ip firewall filter add chain=input src-address=10.151.36.0/24 action=drop     # DROP koneksi dari satu subnet
+/ip firewall filter add chain=input protocol=tcp dst-port=80 action=drop       # DROP trafik HTTP (port 80)
+/ip firewall filter remove [find]                                              # menghapus semua rule (setara flush)
+/ip firewall filter print                                                      # melihat semua rule yang berlaku
+/export file=config1                                                           # menyimpan konfigurasi (termasuk rule firewall) agar persisten, setara iptables-save
+```
+ 
+Pengujian rule berbasis port bisa dilakukan dengan netcat (`apk add netcat-openbsd` apabila tidak terinstall), kemudian jalankan `nc -l -p [PORT]` di sisi receiver, lalu `nc [IP Penerima] [PORT]` di node sender untuk melakukan testing apakah koneksi diteruskan atau diblokir sesuai rule yang dipasang.
+
+### 1.3 Implementasi di MikroTik-CHR
+
+Kita akan menggunakan topologi berikut untuk implementasi Firewall dan NAT, untuk materi NAT tidak akan dikeluarkan di praktikum final.
+
+![topologi firewall](./images/firewall-packet-filter-2.png)
+
+1. Setup Node non-Router
+
+```
+# Aegir
+auto eth0
+iface eth0 inet static
+            address 10.254.1.2
+            netmask 255.255.255.192
+            gateway 10.254.1.1
+
+# Yan
+auto eth0
+iface eth0 inet static
+            address 10.254.1.3
+            netmask 255.255.255.192
+            gateway 10.254.1.1
+
+# Iberia
+auto eth0
+iface eth0 inet static
+            address 10.254.1.66
+            netmask 255.255.255.192
+            gateway 10.254.1.65
+
+# Ursus
+auto eth0
+iface eth0 inet static
+            address 10.254.1.67
+            netmask 255.255.255.192
+            gateway 10.254.1.65
+
+# Kjerag
+
+auto eth0
+iface eth0 inet static
+            address 10.254.1.130
+            netmask 255.255.255.240
+            gateway 10.254.1.129
+```
+
+2. Setup Node Router
+```
+# Kazdel
+
+/system identity set name=Kazdel
+/ip address add address=10.254.1.1/26 interface=ether2 disabled=no
+/ip address add address=10.254.0.1/30 interface=ether3 disabled=no
+/ip dhcp-client add interface=ether1 add-default-route=yes use-peer-dns=yes disabled=no
+
+/routing rip instance add name=rip-instance afi=ip redistribute=connected,rip,dhcp originate-default=if-installed
+/routing rip interface-template add interfaces=ether2,ether3 instance=rip-instance
+
+# Lungmen
+/system identity set name=Lungmen
+/ip address add address=10.254.0.2/30 interface=ether1 disabled=no
+/ip address add address=10.254.1.65/26 interface=ether2 disabled=no
+/ip address add address=10.254.0.5/30 interface=ether3 disabled=no
+
+/routing rip instance add name=rip-instance afi=ip redistribute=connected,rip,dhcp
+/routing rip interface-template add interfaces=ether1,ether2,ether3 instance=rip-instance
+
+# Columbia
+/system identity set name=Columbia
+/ip address add address=10.254.0.6/30 interface=ether1 disabled=no
+/ip address add address=10.254.1.129/28 interface=ether2 disabled=no
+
+/routing rip instance add name=rip-instance afi=ip redistribute=connected,rip,dhcp
+/routing rip interface-template add interfaces=ether1,ether2 instance=rip-instance
+```
+
+3. Install nginx di Aegir
+
+Untuk kebutuhan demonstransi firewall bekerja, kita akan menginstall web server sederhana menggunakan nginx
+
+```
+echo "nameserver 8.8.8.8" > /etc/resolv.conf
+apk update
+
+mkdir -p /root/myweb
+touch /root/myweb/index.html
+
+cat > /root/myweb/index.html <<'EOF'
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aegir Web Server</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background: #101820;
+            color: #f2f2f2;
+            display: grid;
+            place-items: center;
+            min-height: 90vh;
+        }
+        main {
+            text-align: center;
+            padding: 2rem;
+            border: 1px solid #52616b;
+            border-radius: 12px;
+        }
+        h1 { color: #66d9ef; }
+    </style>
+</head>
+<body>
+    <main>
+        <h1>Aegir Web Server</h1>
+        <p>HTTP service is running successfully.</p>
+        <p>Server: Aegir</p>
+        <p>Address: 10.254.1.2</p>
+    </main>
+</body>
+</html>
+EOF
+
+touch /root/myweb/nginx.conf
+cat > /root/myweb/nginx.conf <<'EOF'
+server {
+    listen 80;
+    server_name aegir;
+
+    root /root/myweb;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+}
+EOF
+
+nginx -c /root/myweb/nginx.conf
+```
+
+4. Setup firewall di Kazdel
+
+Disini kazdel akan memblokir subnet `10.254.1.128/28` yang ada di columbia untuk mengakses halaman/web server yang ada di aegir (port TCP 80)
+
+```
+/ip firewall filter add chain=forward src-address=10.254.1.128/28 dst-address=10.254.1.2 protocol=tcp dst-port=80 action=drop
+```
+
+![kazdel firewall](./images/firewall-packet-filter-3.png)
+
+5. Setup firewall di Columbia
+
+Disini service SSH (port 22) yang ada di Kjerag hanya boleh diakses dari subnet LAN Lungmen (subnet `10.254.1.64/26`) dan subnet lain akan diblokir (di-drop),
+
+```
+/ip firewall filter add chain=forward src-address=!10.254.1.64/26 dst-address=10.254.1.130 protocol=tcp dst-port=22 action=drop
+```
+
+![columbia firewall](./images/firewall-packet-filter-4.png)
+
+6. Setup firewall di Lungmen
+Kemudian kita juga akan memblokir (drop) request atau koneksi dengan protokol ICMP dari subnet selain LAN Lungmen.
+
+```
+/ip firewall filter add chain=forward src-address=!10.254.1.64/26 dst-address=10.254.1.130 protocol=icmp action=drop
+```
+
+![lungmen firewall](./images/firewall-packet-filter-5.png)
+
+7. Kemudian untuk melakukan testing firewall di Kazdel, kita akan memakai node Kjerag untuk melakukan curl ke Aegir
+```
+curl -L 10.254.1.2
+```
+
+![test curl](./images/firewall-packet-filter-7.png)
+
+seharusnya akan nge-hang dan akan timeout jika dibiarkan
+
+Untuk rule yang ICMP, bisa dilakukan dengan ping dari Aegir atau Yan dan melakukan ping ke `10.254.1.130`
+```
+# Aegir or Yan
+ping 10.254.1.130
+```
+
+![test ping ICMP](./images/firewall-packet-filter-6.png)
+
+Dan untuk SSH, kita hanya akan melakukan uji menggunakan NC (netcat), disini nc akan menggantikan peran sementara dari server SSH asli (hanya membuka port 22/tcp dan listen)
+```
+# Kjerag
+nc -lvnp 22
+
+# Iberia
+nc -vz 10.254.1.130 22
+
+# Yan
+nc -vz 10.254.1.130 22
+```
+
+![test SSH or port 22](./images/firewall-packet-filter-8.png)
+![test SSH or port 22](./images/firewall-packet-filter-9.png)
+
+
+
+## 2. Network Address Translation (NAT)
+
+### 2.1 Definisi (+ NAT64)
+
+Dari wikipedia, **Network Address Translation** (NAT) adalah metode untuk pemetaan suatu ruang alamat IP ke ruang alamat IP lainnya dengan cara mengubah informasi alamat jaringan pada header IP paket saat paket tersebut melewati perangkat perutean lalu lintas.
+
+Teknik ini awalnya digunakan untuk menghindari keharusan menetapkan alamat baru bagi setiap host ketika suatu jaringan dipindahkan, atau ketika penyedia layanan Internet (ISP) hulu diganti namun tidak dapat merutekan ruang alamat jaringan tersebut. 
+
+NAT merupakan perangkat yang populer dan penting untuk menghemat ruang alamat global di tengah kondisi kehabisan alamat IPv4 *(IPv4 hanya memiliki 4 miliar IP address)*. Satu alamat IP yang dapat dirutekan di Internet pada gateway NAT dapat digunakan untuk seluruh jaringan privat.
+
+Dengan ini, NAT memungkinkan banyak perangkat di jaringan lokal berbagi satu (atau sedikit) alamat IP publik, sekaligus menyembunyikan struktur alamat internal dari jaringan luar.
+
+Pada MikroTik, NAT dikonfigurasi lewat `/ip firewall nat` dan memakai dua chain utama:
+ 
+- **srcnat**
+
+    mengubah alamat/port sumber paket, dipakai saat trafik keluar dari LAN menuju internet (chain ini berada di postrouting).
+
+- **dstnat**
+    mengubah alamat/port tujuan paket, dipakai untuk mengarahkan trafik dari luar menuju perangkat tertentu di LAN (chain ini berada di prerouting), misalnya port forwarding.
+
+**NAT64** adalah mekanisme translasi khusus yang menjembatani jaringan IPv6 dengan jaringan IPv4, memungkinkan client yang hanya memiliki alamat IPv6 untuk tetap mengakses layanan yang hanya tersedia di IPv4. 
+
+NAT64 biasanya dipasangkan dengan DNS64, yang membuat seolah-olah server IPv4 punya alamat IPv6 sehingga client IPv6-only bisa terhubung tanpa konfigurasi tambahan.
+
+### 2.2 Static NAT dan Dynamic NAT
+
+- **Static NAT**
+
+    Static NAT memiliki sifat pemetaan satu-ke-satu (1:1) yang tetap antara satu alamat IP privat dengan satu alamat IP publik tertentu, dikonfigurasi secara **manual** dan **tidak** berubah. Umumnya dipakai untuk server yang harus selalu bisa diakses dari luar dengan alamat yang konsisten, misalnya web server atau mail server internal.
+
+- **Dynamic NAT**
+    Dynamic NAT memetakan IP privat ke salah satu dari sekumpulan (pool) IP publik yang tersedia, dipilih secara **dinamis** saat dibutuhkan dan dilepas kembali saat koneksi selesai. Berbeda dengan static NAT, pemetaannya tidak tetap dan bergantung pada ketersediaan IP di pool tersebut.
+
+
+### 2.3 PAT / NAT Overload
+
+**PAT** atau **Port Address Translation**, sering juga disebut **NAT Overload**, adalah bentuk NAT yang memungkinkan banyak perangkat di jaringan lokal berbagi satu alamat IP publik secara bersamaan, dengan cara membedakan tiap koneksi melalui nomor port yang berbeda-beda. 
+
+Inilah jenis NAT yang paling umum dipakai di rumah maupun kantor kecil, pada MikroTik diimplementasikan lewat rule `action=masquerade` pada chain `srcnat`.
+
+### 2.4 CGNAT
+
+**CGNAT (Carrier-Grade NAT)** adalah penerapan NAT dalam skala besar yang dilakukan oleh penyedia layanan internet (ISP), di mana banyak pelanggan dengan IP privat masing-masing dibuat berbagi sejumlah kecil alamat IP publik di sisi ISP
+
+Kemudian ISP menambahkan satu lapis NAT lagi di luar NAT yang sudah dilakukan router pelanggan sendiri. CGNAT dipakai ISP untuk menghemat alokasi alamat IPv4 publik yang semakin terbatas, namun memiliki kekurangan seperti kesulitan hosting server dari sisi pelanggan, masalah pada aplikasi yang butuh koneksi langsung (P2P, game online), dan menyulitkan pelacakan sumber trafik karena satu IP publik dipakai banyak pelanggan sekaligus.
+
+### 2.5 Implementasi
+
+| Command | Keterangan |
+|---|---|
+| `/interface list add <>` | Membuat interface list baru (misalnya LAN atau WAN) agar rule NAT bisa merujuk ke grup interface, bukan ke satu interface fisik saja. |
+| `/interface list member <>` | Menambahkan sebuah interface (misalnya ether1 untuk WAN) sebagai anggota dari interface list yang sudah dibuat. |
+| `/interface list print` | Menampilkan daftar interface list beserta anggotanya, untuk memastikan interface WAN/LAN sudah dikelompokkan dengan benar sebelum dipakai di rule NAT. |
+| `/ip firewall nat add chain=<>` | Menambahkan rule baru pada table nat, dengan `chain=srcnat` untuk translasi alamat sumber (misalnya `action=masquerade` agar LAN bisa akses internet) atau `chain=dstnat` untuk translasi alamat tujuan (misalnya port forwarding ke server di LAN). |
+| `/ip firewall nat print` | Menampilkan seluruh rule NAT yang sudah terdaftar beserta nomor urutnya, untuk memeriksa urutan dan konfigurasi rule srcnat/dstnat yang sudah dibuat. |
+| `/ip firewall nat remove` | Menghapus satu atau beberapa rule NAT berdasarkan nomor urutnya (misalnya `/ip firewall nat remove 0`). |
+| `/ip firewall nat disable` | Menonaktifkan sementara sebuah rule NAT tanpa menghapusnya, berguna untuk menguji efek suatu rule (misalnya mematikan sementara masquerade) tanpa kehilangan konfigurasinya. |
+
+<!-- -> /interface list add <> -->
+<!-- -> /interface list member <> -->
+<!-- -> /interface list print -->
+<!-- -> /ip firewall filter add chain=<> -->
+<!-- -> /ip firewall filter print -->
+<!-- -> /ip firewall filter remove -->
+<!-- -> /ip firewall filter disable -->
+
+
