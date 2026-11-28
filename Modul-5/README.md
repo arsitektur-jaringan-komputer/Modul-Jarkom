@@ -2,6 +2,34 @@
 
 ## Daftar Isi
 
+## Daftar Isi
+
+- [0. MikroTik Routerboard](#0-mikrotik-routerboard)
+  - [0.1 Cara Akses](#01-cara-akses)
+  - [0.2 Konfigurasi Default MikroTik Routerboard](#02-konfigurasi-default-mikrotik-routerboard)
+  - [0.3 Cara Reset dan Backup](#03-cara-reset-dan-backup)
+    - [0.3.1 Backup Konfigurasi](#031-backup-konfigurasi)
+    - [0.3.2 Reset dan Restore Konfigurasi](#032-reset-dan-restore-konfigurasi)
+  - [0.4 Tips dan Trik](#04-tips-dan-trik)
+- [1. Firewall](#1-firewall)
+  - [1.1 Definisi dan Fungsi](#11-definisi-dan-fungsi)
+  - [1.2 Cara Kerja dan Jenis](#12-cara-kerja-dan-jenis)
+    - [1.2.1 Cara Kerja Firewall](#121-cara-kerja-firewall)
+    - [1.2.2 Jenis-jenis Firewall](#122-jenis-jenis-firewall)
+  - [1.3 iptables dan MikroTik firewall](#13-iptables-dan-mikrotik-firewall)
+    - [1.3.1 Macam-macam chain table](#131-macam-macam-chain-table)
+    - [1.3.2 Tables dan Chains](#132-tables-dan-chains)
+    - [1.3.3 Rules](#133-rules)
+  - [1.4 Implementasi di MikroTik-CHR](#14-implementasi-di-mikrotik-chr)
+- [2. Network Address Translation (NAT)](#2-network-address-translation-nat)
+  - [2.1 Definisi (+ NAT64)](#21-definisi--nat64)
+  - [2.2 Static NAT dan Dynamic NAT](#22-static-nat-dan-dynamic-nat)
+  - [2.3 PAT / NAT Overload](#23-pat--nat-overload)
+  - [2.4 CGNAT](#24-cgnat)
+  - [2.5 Implementasi](#25-implementasi)
+
+> **Catatan penomoran:** materi asli memiliki dua bagian yang sama-sama berlabel "1.3" (satu membahas teori iptables/MikroTik firewall, satu lagi membahas implementasi praktik). Agar link di daftar isi tidak bentrok, bagian implementasi diberi nomor ulang menjadi **1.4**.
+
 ## 0. MikroTik Routerboard
 
 ### 0.1 Cara Akses
@@ -409,7 +437,7 @@ Implementasi yang sama dari contoh-contoh di atas pada MikroTik (`/ip firewall f
  
 Pengujian rule berbasis port bisa dilakukan dengan netcat (`apk add netcat-openbsd` apabila tidak terinstall), kemudian jalankan `nc -l -p [PORT]` di sisi receiver, lalu `nc [IP Penerima] [PORT]` di node sender untuk melakukan testing apakah koneksi diteruskan atau diblokir sesuai rule yang dipasang.
 
-### 1.3 Implementasi di MikroTik-CHR
+### 1.4 Implementasi di MikroTik-CHR
 
 Kita akan menggunakan topologi berikut untuk implementasi Firewall dan NAT, untuk materi NAT tidak akan dikeluarkan di praktikum final.
 
