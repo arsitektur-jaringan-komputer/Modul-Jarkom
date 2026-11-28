@@ -2,8 +2,6 @@
 
 ## Daftar Isi
 
-## Daftar Isi
-
 - [0. MikroTik Routerboard](#0-mikrotik-routerboard)
   - [0.1 Cara Akses](#01-cara-akses)
   - [0.2 Konfigurasi Default MikroTik Routerboard](#02-konfigurasi-default-mikrotik-routerboard)
