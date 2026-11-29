@@ -9,6 +9,7 @@
     - [0.3.1 Backing Up the Configuration](#031-backing-up-the-configuration)
     - [0.3.2 Resetting and Restoring the Configuration](#032-resetting-and-restoring-the-configuration)
   - [0.4 Tips and Tricks](#04-tips-and-tricks)
+  - [0.5 Usage Tutorial](#05-usage-tutorial)
 - [1. Firewall](#1-firewall)
   - [1.1 Definition and Function](#11-definition-and-function)
   - [1.2 How It Works and Types](#12-how-it-works-and-types)
@@ -182,6 +183,14 @@ For OSPF
 ```
 /ip firewall filter add chain=input action=accept protocol=ospf in-interface=<ethernet port used for OSPF routing> place-before=6
 ```
+
+**e.** To access the configuration page via WinBox, ensure that the Ethernet interface on your local laptop is not in a `DOWN` state.
+
+**f.** A single Ethernet interface can have more than one IPv4 address.
+
+#### 0.5 Usage Tutorial
+
+You may follow this tutorial if you have access to use a MikroTik device from the lab: [here](./Routerboard-Tambahan/README.md)
 
 ## 1. Firewall
 
