@@ -89,6 +89,7 @@ Setelah itu, bisa langsung login berdasarkan MAC addressnya.
 ### 1.4 Konfigurasi default dan setup temporary IP
 
 konfigurasi default dari routerboard umumnya adalah seperti gambar dibawah, kita akan melakukan setup temporary IP dan menghapus konfigurasi defaultnya
+
 ![konfigurasi default](./../images/routerboard-real-setup-6.png)
 
 Pastikan kalian melakukan setup IP temporary pada interface yang terhubung dengan switch (disini ether2)
@@ -195,7 +196,10 @@ ping -c 10.254.0.3
 ![](./../images/routerboard-real-setup-12a.png)
 ![](./../images/routerboard-real-setup-12b.png)
 
-selanjutnya bebas mau diapain
+selanjutnya bebas mau diapain, misal tes ping `8.8.8.8` dari R2
+
+![tes ping](./../images/routerboard-real-setup-13.png)
+
 
 ## 2. Tips and Trik
 
