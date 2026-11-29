@@ -183,6 +183,10 @@ Untuk OSPF
 /ip firewall filter add chain=input action=accept protocol=ospf in-interface=<port ethernet yang digunakan untuk routing OSPF> place-before=6
 ```
 
+**e.** Untuk dapat mengakses halaman konfigurasi lewat WinBox, pastikan interface ethernet pada lokal laptopmu tidak sedang dalam state `DOWN`.
+
+**f.** satu interface ethernet dapat mempunyai lebih dari 1 IPv4 address.
+
 ## 1 Firewall 
 
 ### 1.1 Definisi dan Fungsi
