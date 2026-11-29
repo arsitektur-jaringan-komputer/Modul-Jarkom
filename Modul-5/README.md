@@ -9,6 +9,7 @@
     - [0.3.1 Backup Konfigurasi](#031-backup-konfigurasi)
     - [0.3.2 Reset dan Restore Konfigurasi](#032-reset-dan-restore-konfigurasi)
   - [0.4 Tips dan Trik](#04-tips-dan-trik)
+  - [0.5 Tutorial Pakai](#05-tutorial-pakai)
 - [1. Firewall](#1-firewall)
   - [1.1 Definisi dan Fungsi](#11-definisi-dan-fungsi)
   - [1.2 Cara Kerja dan Jenis](#12-cara-kerja-dan-jenis)
@@ -182,6 +183,14 @@ Untuk OSPF
 ```
 /ip firewall filter add chain=input action=accept protocol=ospf in-interface=<port ethernet yang digunakan untuk routing OSPF> place-before=6
 ```
+
+**e.** Untuk dapat mengakses halaman konfigurasi lewat WinBox, pastikan interface ethernet pada lokal laptopmu tidak sedang dalam state `DOWN`.
+
+**f.** satu interface ethernet dapat mempunyai lebih dari 1 IPv4 address.
+
+#### 0.5 Tutorial Pakai
+
+Bisa mengikuti tutorial ini jika dapat akses menggunakan mikrotik dari lab : [disini](./Routerboard-Tambahan/README.md)
 
 ## 1 Firewall 
 
