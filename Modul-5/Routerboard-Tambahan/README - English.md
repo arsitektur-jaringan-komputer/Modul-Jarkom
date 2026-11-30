@@ -2,15 +2,15 @@
 
 ## Table of Contents
 
-1. [Trying Out the Routerboard](#1-trying-out-the-routerboard)
-   1.1 [Setup and Topology](#11-setup-and-topology)
-   1.2 [Connecting to a Laptop Using a UTP Cable](#12-connecting-to-a-laptop-using-a-utp-cable)
-   1.3 [Winbox](#13-winbox)
-   1.4 [Default Configuration and Setting Up a Temporary IP](#14-default-configuration-and-setting-up-a-temporary-ip)
-   1.5 [Configuring the Other Interfaces](#15-configuring-the-other-interfaces)
-2. [Tips and Tricks](#2-tips-and-tricks)
-   2.1 [Force Reset](#21-force-reset)
-   2.2 [If the Indicator Light Doesn't Turn On](#22-if-the-indicator-light-doesnt-turn-on)
+- [1. Trying Out the Routerboard](#1-trying-out-the-routerboard)
+   - [1.1 Setup and Topology](#11-setup-and-topology)
+   - [1.2 Connecting to a Laptop Using a UTP Cable](#12-connecting-to-a-laptop-using-a-utp-cable)
+   - [1.3 Winbox](#13-winbox)
+   - [1.4 Default Configuration and Setting Up a Temporary IP](#14-default-configuration-and-setting-up-a-temporary-ip)
+   - [1.5 Configuring the Other Interfaces](#15-configuring-the-other-interfaces)
+- [2. Tips and Tricks](#2-tips-and-tricks)
+   - [2.1 Force Reset](#21-force-reset)
+   - [2.2 If the Indicator Light Doesn't Turn On](#22-if-the-indicator-light-doesnt-turn-on)
 
 ## 1. Trying Out the Routerboard
 
