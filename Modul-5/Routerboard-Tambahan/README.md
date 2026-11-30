@@ -2,15 +2,15 @@
 
 ## Daftar Isi
 
-1. [Mencoba menggunakan Routerboard](#1-mencoba-menggunakan-routerboard)
-   1.1 [Setup dan Topologi](#11-setup-dan-topologi)
-   1.2 [Koneksi ke Laptop menggunakan kabel UTP](#12-koneksi-ke-laptop-menggunakan-kabel-utp)
-   1.3 [Winbox](#13-winbox)
-   1.4 [Konfigurasi default dan setup temporary IP](#14-konfigurasi-default-dan-setup-temporary-ip)
-   1.5 [Konfigurasi interface yang lain](#15-konfigurasi-interface-yang-lain)
-2. [Tips and Trik](#2-tips-and-trik)
-   2.1 [Reset Paksa](#21-reset-paksa)
-   2.2 [Jika lampu indikator tidak hidup](#22-jika-lampu-indikator-tidak-hidup)
+- [1. Mencoba menggunakan Routerboard](#1-mencoba-menggunakan-routerboard)
+   - [1.1 Setup dan Topologi](#11-setup-dan-topologi)
+   - [1.2 Koneksi ke Laptop menggunakan kabel UTP](#12-koneksi-ke-laptop-menggunakan-kabel-utp)
+   - [1.3 Winbox](#13-winbox)
+   - [1.4 Konfigurasi default dan setup temporary IP](#14-konfigurasi-default-dan-setup-temporary-ip)
+   - [1.5 Konfigurasi interface yang lain](#15-konfigurasi-interface-yang-lain)
+- [2. Tips and Trik](#2-tips-and-trik)
+   - [2.1 Reset Paksa](#21-reset-paksa)
+   - [2.2 Jika lampu indikator tidak hidup](#22-jika-lampu-indikator-tidak-hidup)
 
 ## 1. Mencoba menggunakan Routerboard
 
