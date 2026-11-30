@@ -123,7 +123,7 @@ dan dibawah ini adalah konfigurasi nat default di routerboard yang di-assign ke 
 
 #### 0.3.1 Backup Konfigurasi
 
-Untuk backup/export file ada beberapa cara dan metode, silahkan bisa melihat di modul 4 bagian 0. [disini](https://githtub.com/arsitektur-jaringan-komputer/Modul-Jarkom)
+Untuk backup/export file ada beberapa cara dan metode, silahkan bisa melihat di modul 4 bagian 0. [disini](https://github.com/arsitektur-jaringan-komputer/Modul-Jarkom/blob/master/Modul-4/README.md)
 
 #### 0.3.2 Reset dan Restore Konfigurasi
 
