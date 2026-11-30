@@ -123,7 +123,7 @@ And below is the default NAT configuration on the routerboard, assigned to ether
 
 #### 0.3.1 Backing Up the Configuration
 
-There are several ways and methods to back up/export a configuration file — see Module 4, Section 0 [here](https://githtub.com/arsitektur-jaringan-komputer/Modul-Jarkom).
+There are several ways and methods to back up/export a configuration file — see Module 4, Section 0 [here](https://github.com/arsitektur-jaringan-komputer/Modul-Jarkom/blob/master/Modul-4/README.md).
 
 #### 0.3.2 Resetting and Restoring the Configuration
 
