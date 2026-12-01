@@ -19,6 +19,7 @@
     - [1.3.1 Chain Table Types](#131-chain-table-types)
     - [1.3.2 Tables and Chains](#132-tables-and-chains)
     - [1.3.3 Rules](#133-rules)
+    - [1.3.4 Logging Rules](#134-logging-rules)
   - [1.4 Implementation on MikroTik-CHR](#14-implementation-on-mikrotik-chr)
 - [2. Network Address Translation (NAT)](#2-network-address-translation-nat)
   - [2.1 Definition (+ NAT64)](#21-definition--nat64)
@@ -442,6 +443,53 @@ The equivalent implementation of the examples above on MikroTik (`/ip firewall f
 
 Port-based rule testing can be done with netcat (`apk add netcat-openbsd` if not installed). Run `nc -l -p [PORT]` on the receiving side, then `nc [Receiver IP] [PORT]` on the sending node to test whether the connection is forwarded or blocked as per the configured rule.
 
+#### 1.3.4 Logging Rules
+
+To find out whether a firewall rule is actually hitting packets, we can log the packets that match it. There are two ways to do this on MikroTik:
+
+1. `log=yes` on the firewall rule: the packet is logged, then processed according to that rule's action (e.g. `drop`).
+
+2. `action=log` as a separate rule: this rule only logs and continues on to the next rule, so it must be placed **before** the `drop`/`accept` rule with the same criteria.
+
+Use `log-prefix` to make the logs easy to filter.
+
+| iptables | MikroTik |
+|---|---|
+| `-j LOG --log-prefix "BLOCK: "` | `action=log log-prefix="BLOCK: "` |
+| (none, needs 2 rules: LOG then DROP) | `action=drop log=yes log-prefix="BLOCK: "` |
+
+Example:
+
+```bash
+# iptables: log first, then drop
+iptables -A INPUT -p tcp --dport 80 -j LOG --log-prefix "BLOCK-HTTP: "
+iptables -A INPUT -p tcp --dport 80 -j DROP
+```
+
+```
+# MikroTik: a single rule is enough
+/ip firewall filter add chain=input protocol=tcp dst-port=80 action=drop log=yes log-prefix="BLOCK-HTTP: "
+```
+
+Viewing logs on MikroTik:
+
+```
+/log print                                # all logs
+/log print where message~"BLOCK-HTTP"     # filter by prefix
+/log print where topics~"firewall"        # all logs from the firewall
+/log print follow                         # live view (Ctrl+C to stop)
+/system logging print                     # check which topics are being logged
+```
+
+You can also check whether a rule is being hit by looking at its counters:
+
+```
+/ip firewall filter print stats
+```
+
+> [!NOTE]
+> On iptables, logs are stored in the kernel log (`dmesg` or `/var/log/kern.log`).
+
 ### 1.4 Implementation on MikroTik-CHR
 
 We'll use the following topology to implement Firewall and NAT. The NAT material will not be covered in the final practicum.
@@ -591,7 +639,15 @@ Here, Kazdel will block the subnet `10.254.1.128/28` (behind Columbia) from acce
 /ip firewall filter add chain=forward src-address=10.254.1.128/28 dst-address=10.254.1.2 protocol=tcp dst-port=80 action=drop
 ```
 
+Alternatively, you can add the `log=yes` option to log the packets being forwarded through the Kazdel node
+
+```
+/ip firewall filter set numbers=0 log=yes log-prefix="BLOCK-HTTP: "
+```
+
 ![kazdel firewall](./images/firewall-packet-filter-3.png)
+
+![kazdel firewall log](./images/firewall-packet-filter-3b.png)
 
 5. Configure the Firewall on Columbia
 
@@ -601,7 +657,13 @@ Here, the SSH service (port 22) on Kjerag may only be accessed from Lungmen's LA
 /ip firewall filter add chain=forward src-address=!10.254.1.64/26 dst-address=10.254.1.130 protocol=tcp dst-port=22 action=drop
 ```
 
+```
+/ip firewall filter set numbers=0 log=yes log-prefix="BLOCK-SSH: "
+```
+
 ![columbia firewall](./images/firewall-packet-filter-4.png)
+
+![columbia firewall](./images/firewall-packet-filter-4b.png)
 
 6. Configure the Firewall on Lungmen
 We'll also block (drop) ICMP requests/connections coming from any subnet other than Lungmen's LAN.
@@ -609,6 +671,14 @@ We'll also block (drop) ICMP requests/connections coming from any subnet other t
 ```
 /ip firewall filter add chain=forward src-address=!10.254.1.64/26 dst-address=10.254.1.130 protocol=icmp action=drop
 ```
+
+```
+/ip firewall filter set numbers=0 log=yes log-prefix="BLOCK-ICMP: "
+```
+
+![lungmen firewall](./images/firewall-packet-filter-5.png)
+
+![lungmen firewall](./images/firewall-packet-filter-5b.png)
 
 ![lungmen firewall](./images/firewall-packet-filter-5.png)
 
@@ -643,6 +713,15 @@ nc -vz 10.254.1.130 22
 
 ![test SSH or port 22](./images/firewall-packet-filter-8.png)
 ![test SSH or port 22](./images/firewall-packet-filter-9.png)
+
+8. Verify via the log
+
+```
+/log print where message~"BLOCK"
+```
+
+Example on the Lungmen router
+![drop icmp](./images/firewall-packet-filter-10.png)
 
 ## 2. Network Address Translation (NAT)
 
