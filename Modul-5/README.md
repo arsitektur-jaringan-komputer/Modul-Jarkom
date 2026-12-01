@@ -19,6 +19,7 @@
     - [1.3.1 Macam-macam chain table](#131-macam-macam-chain-table)
     - [1.3.2 Tables dan Chains](#132-tables-dan-chains)
     - [1.3.3 Rules](#133-rules)
+    - [1.3.4 Logging Rule](#134-logging-rule)
   - [1.4 Implementasi di MikroTik-CHR](#14-implementasi-di-mikrotik-chr)
 - [2. Network Address Translation (NAT)](#2-network-address-translation-nat)
   - [2.1 Definisi (+ NAT64)](#21-definisi--nat64)
@@ -262,7 +263,7 @@ Untuk modul 5 ini, kita akan menggunakan `firewall` bawaan dari MikroTik dan `ip
 
 #### 1.3.1 Macam-macam chain table
 
-![chain tables types](https://musaamin.web.id/wp-content/uploads/2018/07/iptables-filter-nat-mangle-tables.png)
+![chain tables types](./images/tables-types-1.png)
 
 Chain adalah titik dalam alur paket data tempat aturan firewall diperiksa. Baik iptables maupun MikroTik firewall memiliki chain bawaan berikut:
  
@@ -442,6 +443,53 @@ Implementasi yang sama dari contoh-contoh di atas pada MikroTik (`/ip firewall f
  
 Pengujian rule berbasis port bisa dilakukan dengan netcat (`apk add netcat-openbsd` apabila tidak terinstall), kemudian jalankan `nc -l -p [PORT]` di sisi receiver, lalu `nc [IP Penerima] [PORT]` di node sender untuk melakukan testing apakah koneksi diteruskan atau diblokir sesuai rule yang dipasang.
 
+#### 1.3.4 Logging Rule
+
+Untuk mengetahui apakah sebuah rule firewall benar-benar mengenai paket, kita bisa mencatat paket yang match ke log. Ada dua cara pada MikroTik:
+
+1. `log=yes` pada rule firewal, paket dicatat lalu diproses sesuai action rule tersebut (misalnya `drop`).
+
+2. `action=log` sebagai rule terpisah, rule ini hanya mencatat dan tetap lanjut ke rule berikutnya, sehingga harus diletakkan **sebelum** rule `drop`/`accept` yang kriterianya sama.
+
+Gunakan `log-prefix` agar log mudah difilter.
+
+| iptables | MikroTik |
+|---|---|
+| `-j LOG --log-prefix "BLOCK: "` | `action=log log-prefix="BLOCK: "` |
+| (tidak ada, harus 2 rule: LOG lalu DROP) | `action=drop log=yes log-prefix="BLOCK: "` |
+
+Contoh:
+
+```bash
+# iptables: log dulu, baru drop
+iptables -A INPUT -p tcp --dport 80 -j LOG --log-prefix "BLOCK-HTTP: "
+iptables -A INPUT -p tcp --dport 80 -j DROP
+```
+
+```
+# MikroTik: cukup satu rule
+/ip firewall filter add chain=input protocol=tcp dst-port=80 action=drop log=yes log-prefix="BLOCK-HTTP: "
+```
+
+Melihat log di MikroTik:
+
+```
+/log print                                # semua log
+/log print where message~"BLOCK-HTTP"     # filter berdasarkan prefix
+/log print where topics~"firewall"        # semua log dari firewall
+/log print follow                         # live view (Ctrl+C untuk berhenti)
+/system logging print                     # cek topic apa saja yang dicatat
+```
+
+Cek juga apakah rule terkena paket lewat counter:
+
+```
+/ip firewall filter print stats
+```
+
+> [!NOTE]
+> Di iptables, log tersimpan di kernel log (`dmesg` atau `/var/log/kern.log`).
+
 ### 1.4 Implementasi di MikroTik-CHR
 
 Kita akan menggunakan topologi berikut untuk implementasi Firewall dan NAT, untuk materi NAT tidak akan dikeluarkan di praktikum final.
@@ -591,7 +639,15 @@ Disini kazdel akan memblokir subnet `10.254.1.128/28` yang ada di columbia untuk
 /ip firewall filter add chain=forward src-address=10.254.1.128/28 dst-address=10.254.1.2 protocol=tcp dst-port=80 action=drop
 ```
 
+atau disini juga bisa ditambahkan opsi `log=yes` untuk dapat melakukan logging pada paket yang masuk ke node Kazdel (forward)
+
+```
+/ip firewall filter set numbers=0 log=yes log-prefix="BLOCK-HTTP: "
+```
+
 ![kazdel firewall](./images/firewall-packet-filter-3.png)
+
+![kazdel firewall log](./images/firewall-packet-filter-3b.png)
 
 5. Setup firewall di Columbia
 
@@ -601,7 +657,13 @@ Disini service SSH (port 22) yang ada di Kjerag hanya boleh diakses dari subnet 
 /ip firewall filter add chain=forward src-address=!10.254.1.64/26 dst-address=10.254.1.130 protocol=tcp dst-port=22 action=drop
 ```
 
+```
+/ip firewall filter set numbers=0 log=yes log-prefix="BLOCK-SSH: "
+```
+
 ![columbia firewall](./images/firewall-packet-filter-4.png)
+
+![columbia firewall](./images/firewall-packet-filter-4b.png)
 
 6. Setup firewall di Lungmen
 Kemudian kita juga akan memblokir (drop) request atau koneksi dengan protokol ICMP dari subnet selain LAN Lungmen.
@@ -610,7 +672,13 @@ Kemudian kita juga akan memblokir (drop) request atau koneksi dengan protokol IC
 /ip firewall filter add chain=forward src-address=!10.254.1.64/26 dst-address=10.254.1.130 protocol=icmp action=drop
 ```
 
+```
+/ip firewall filter set numbers=0 log=yes log-prefix="BLOCK-ICMP: "
+```
+
 ![lungmen firewall](./images/firewall-packet-filter-5.png)
+
+![lungmen firewall](./images/firewall-packet-filter-5b.png)
 
 7. Kemudian untuk melakukan testing firewall di Kazdel, kita akan memakai node Kjerag untuk melakukan curl ke Aegir
 ```
@@ -644,7 +712,14 @@ nc -vz 10.254.1.130 22
 ![test SSH or port 22](./images/firewall-packet-filter-8.png)
 ![test SSH or port 22](./images/firewall-packet-filter-9.png)
 
+8. Verifikasi lewat log
 
+```
+/log print where message~"BLOCK"
+```
+
+Contoh di router Lungmen
+![drop icmp](./images/firewall-packet-filter-10.png)
 
 ## 2. Network Address Translation (NAT)
 
